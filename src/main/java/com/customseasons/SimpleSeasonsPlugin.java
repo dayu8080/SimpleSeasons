@@ -7,6 +7,8 @@ public class SimpleSeasonsPlugin extends JavaPlugin {
     private SeasonManager seasonManager;
     private GrowthListener growthListener;
     private VisualTask visualTask;
+    private GroundEffectsTask groundEffectsTask;
+    private LeafSeasonTask leafSeasonTask;
 
     @Override
     public void onEnable() {
@@ -22,6 +24,14 @@ public class SimpleSeasonsPlugin extends JavaPlugin {
 
         visualTask = new VisualTask(this, seasonManager);
         visualTask.start();
+
+        groundEffectsTask = new GroundEffectsTask(this, seasonManager);
+        seasonManager.addListener(groundEffectsTask);
+        groundEffectsTask.start();
+
+        leafSeasonTask = new LeafSeasonTask(this, seasonManager);
+        seasonManager.addListener(leafSeasonTask);
+        leafSeasonTask.start();
 
         SeasonCommand commandHandler = new SeasonCommand(this, seasonManager);
         getCommand("season").setExecutor(commandHandler);
@@ -39,6 +49,12 @@ public class SimpleSeasonsPlugin extends JavaPlugin {
         if (visualTask != null) {
             visualTask.stop();
         }
+        if (groundEffectsTask != null) {
+            groundEffectsTask.stop();
+        }
+        if (leafSeasonTask != null) {
+            leafSeasonTask.stop();
+        }
         getLogger().info("SimpleSeasons выключен, данные сезонов сохранены.");
     }
 
@@ -51,6 +67,10 @@ public class SimpleSeasonsPlugin extends JavaPlugin {
         growthListener.loadConfigValues();
         visualTask.loadConfigValues();
         visualTask.start();
+        groundEffectsTask.loadConfigValues();
+        groundEffectsTask.start();
+        leafSeasonTask.loadConfigValues();
+        leafSeasonTask.start();
     }
 
     public SeasonManager getSeasonManager() {

@@ -40,8 +40,28 @@ public class SeasonManager {
     private Season defaultSeason;
     private boolean broadcastOnChange;
 
+    private final java.util.List<SeasonChangeListener> listeners = new java.util.ArrayList<>();
+
     public SeasonManager(SimpleSeasonsPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    /**
+     * Слушатель смены сезона в конкретном мире. Используется, например,
+     * чтобы растопить снег/лёд, когда зима заканчивается.
+     */
+    public interface SeasonChangeListener {
+        void onSeasonChange(World world, Season oldSeason, Season newSeason);
+    }
+
+    public void addListener(SeasonChangeListener listener) {
+        listeners.add(listener);
+    }
+
+    private void notifyListeners(World world, Season oldSeason, Season newSeason) {
+        for (SeasonChangeListener l : listeners) {
+            l.onSeasonChange(world, oldSeason, newSeason);
+        }
     }
 
     public void loadConfigValues() {
@@ -122,9 +142,13 @@ public class SeasonManager {
 
     public void setSeason(World world, Season season) {
         if (world == null) return;
+        Season oldSeason = getSeason(world);
         data.put(world.getName(), new WorldSeasonData(season, 0));
         if (broadcastOnChange) {
             announce(world, season);
+        }
+        if (oldSeason != season) {
+            notifyListeners(world, oldSeason, season);
         }
     }
 
@@ -158,10 +182,12 @@ public class SeasonManager {
         d.dayInSeason++;
         if (d.dayInSeason >= seasonLengthDays) {
             d.dayInSeason = 0;
+            Season oldSeason = d.season;
             d.season = d.season.next();
             if (broadcastOnChange) {
                 announce(world, d.season);
             }
+            notifyListeners(world, oldSeason, d.season);
         }
     }
 
